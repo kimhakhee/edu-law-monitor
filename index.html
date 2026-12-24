@@ -634,8 +634,10 @@
         });
       }
 
+      const shareUrl = 'https://m.site.naver.com/2nDDb';
+      const shareIntro = '[교육입법 모니터링] 초등교육 관련 국회 법안을 한눈에 보고 바로 의견 등록하세요!';
       function buildShareMessage() {
-        return `[교육입법 모니터링] 초등교육 관련 국회 법안을 한눈에 보고 바로 의견 등록하세요!\n\n${window.location.href}`;
+        return shareIntro + '\n\n' + shareUrl;
       }
 
       function openShareModal() {
@@ -719,7 +721,7 @@
       });
 
       copyOnlyLinkBtnEl.addEventListener('click', () => {
-        copyTextWithToast(window.location.href, '링크가 복사되었어요!');
+        copyTextWithToast(shareUrl, '링크가 복사되었어요!');
       });
 
       nativeShareBtnEl.addEventListener('click', async () => {
@@ -727,8 +729,8 @@
         try {
           await navigator.share({
             title: '교육입법 모니터링',
-            text: buildShareMessage(),
-            url: window.location.href
+            text: shareIntro,
+            url: shareUrl
           });
         } catch (e) {
           // 사용자 취소 등 무시
