@@ -20,6 +20,6 @@
 
 - `index.html`: **교육입법 모니터링** 웹페이지 (`./data.js` 연동)
 - `data.js`: 2026-12-24 기준 초기 입법예고 데이터 (관련 10건: 교육위 7건 · 기타 3건)
-- `scripts/sync_sheet.py`: Python 3 표준 라이브러리만으로 시트 CSV(`&headers=0`)를 읽어 `data.js`를 생성하는 스크립트
+- `scripts/sync_sheet.py`: Python 3 표준 라이브러리만으로 시트 CSV(`&headers=1`)를 읽어 `data.js`를 생성하는 스크립트
 - `.github/workflows/sync.yml`: 매일 21:00 KST 자동 동기화 및 변경 시 커밋/푸시 워크플로
 - `README.md`: 본 설정 안내 문서

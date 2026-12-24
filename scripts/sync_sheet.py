@@ -2,7 +2,7 @@
 """Sync public Google Sheet CSV (입법예고_목록) into data.js for GitHub Pages.
 
 Zero external dependencies (Python 3 standard library only).
-Always keeps `&headers=0` on the gviz CSV endpoint to avoid merged-header bugs.
+Always keeps `&headers=1` on the gviz CSV endpoint to preserve labels for date and numeric columns.
 Filters out low-relevance rows (`기타 교육위(참고)`, `무관`).
 Outputs `updatedDate` as YYYY-MM-DD only (no time-of-day wording).
 """
@@ -23,7 +23,7 @@ SHEET_ID = "1znYCJL9MIixPOK0spZtOm9ZNHqeXTgAa2eJZGVU5XbY"
 SHEET_TAB_ENCODED = "%EC%9E%85%EB%B2%95%EC%98%88%EA%B3%A0_%EB%AA%A9%EB%A1%9D"
 CSV_URL = (
     f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq"
-    f"?tqx=out:csv&headers=0&sheet={SHEET_TAB_ENCODED}"
+    f"?tqx=out:csv&headers=1&sheet={SHEET_TAB_ENCODED}"
 )
 
 EXPECTED_HEADERS = [
