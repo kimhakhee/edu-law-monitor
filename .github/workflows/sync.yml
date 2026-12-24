@@ -1,0 +1,55 @@
+name: Sync Legislative Notices from Google Sheet
+
+on:
+  schedule:
+    # 매일 21:00 KST (12:00 UTC)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sync Google Sheet CSV to data.js
+        run: python3 scripts/sync_sheet.py --output data.js
+
+      - name: Commit and push data.js if changed
+        run: |
+          if git diff --quiet data.js; then
+            echo "No changes in data.js"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js
+          git commit -m "chore: sync data.js ($(TZ=Asia/Seoul date +'%Y-%m-%d'))"
+          git push
+
+      - name: Prepare public site
+        run: mkdir _site && cp index.html data.js _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

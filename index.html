@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교육입법 모니터링</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background: linear-gradient(180deg, #FFF5EF 0%, #FFFBF7 32%, #FFF9F6 100%);
+      color: #3D3430;
+      -webkit-font-smoothing: antialiased;
+    }
+    .warm-card {
+      box-shadow: 0 2px 6px rgba(173, 128, 108, 0.05), 0 8px 24px rgba(173, 128, 108, 0.07);
+    }
+    .warm-card:hover {
+      box-shadow: 0 4px 10px rgba(173, 128, 108, 0.07), 0 12px 28px rgba(173, 128, 108, 0.11);
+    }
+    .warm-btn-shadow {
+      box-shadow: 0 4px 12px rgba(240, 123, 117, 0.28);
+    }
+    .warm-btn-shadow:hover {
+      box-shadow: 0 6px 16px rgba(229, 103, 97, 0.34);
+    }
+    .toast {
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Soft Warm Header -->
+  <header class="bg-gradient-to-b from-[#FFEEE6] to-[#FFF6F0] border-b border-[#F2E2DA]">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <!-- Cute minimal notebook + sparkle mark -->
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border border-[#F4DCD2] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4" width="13" height="16" rx="3" fill="#FFE6E2" stroke="#E58B84" stroke-width="1.6"/>
+              <path d="M7.5 9.5H13.5M7.5 13H11.5" stroke="#D96E68" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M18.5 3.5L19.1 5.3L20.9 5.9L19.1 6.5L18.5 8.3L17.9 6.5L16.1 5.9L17.9 5.3L18.5 3.5Z" fill="#F2B86B"/>
+              <circle cx="19.5" cy="11.5" r="1.2" fill="#9BC4A8"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B45E58] bg-white/85 border border-[#F4D9D2] rounded-full px-2.5 py-0.5 mb-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#F08080]"></span>
+              <span id="headerTimestamp">기준 확인 중</span>
+            </div>
+            <h1 class="text-[16px] sm:text-[22px] font-bold tracking-tight text-[#3D3430] leading-snug break-keep">
+              교육입법 모니터링
+            </h1>
+          </div>
+        </div>
+
+        <button
+          id="openShareBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF8F5] active:bg-[#FFEBE5] text-[#C8534E] border border-[#F2CFC9] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shadow-sm shrink-0"
+          aria-haspopup="dialog"
+          aria-controls="shareModal"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>공유하기</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-6 space-y-4">
+    <!-- Controls: 2 clean single-line tabs + Search & Sort -->
+    <section aria-label="필터 및 정렬" class="bg-white/95 border border-[#F2E6DF] rounded-3xl p-3.5 sm:p-4 warm-card space-y-3">
+      <!-- Exactly 2 evenly spaced single-line tabs -->
+      <div class="flex items-center gap-1.5 bg-[#F9F2EC] p-1 rounded-2xl" role="tablist" aria-label="분류 필터">
+        <button type="button" data-filter="edu" role="tab" aria-selected="true"
+          class="tab-btn flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#4A3F3B] text-white shadow-sm">
+          <span>교육위</span>
+          <span id="countEdu" class="tab-count text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-white/20 text-white tabular-nums">0</span>
+        </button>
+        <button type="button" data-filter="other_comm" role="tab" aria-selected="false"
+          class="tab-btn flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-[#6E625C] hover:text-[#3D3430]">
+          <span>기타</span>
+          <span id="countOther" class="tab-count text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-[#EFE5DD] text-[#6E625C] tabular-nums">0</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-[#B4A39B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="의안번호, 법안명, 발의자, 키워드 검색"
+            aria-label="입법예고 검색"
+            class="w-full pl-10 pr-8 py-2.5 text-sm bg-[#FCF8F5] border border-[#EDE0D8] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#F08080]/25 focus:border-[#E5928B] text-[#3D3430] placeholder:text-[#A99A93] transition-colors"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            aria-label="검색어 지우기"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#A99A93] hover:text-[#4A3F3B] p-0.5 rounded-full"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="inline-flex items-center bg-[#F9F2EC] p-1 rounded-2xl shrink-0 self-start sm:self-auto" role="group" aria-label="정렬 기준">
+          <button type="button" data-sort="deadline"
+            class="sort-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white text-[#3D3430] shadow-sm">
+            마감 임박순
+          </button>
+          <button type="button" data-sort="opinions"
+            class="sort-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-[#857770] hover:text-[#3D3430]">
+            의견 많은순
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-[#8D7F78] px-0.5">
+        <span id="resultCount">표시 중: 0건</span>
+        <span id="todayLabel" class="whitespace-nowrap tabular-nums"></span>
+      </div>
+    </section>
+
+    <!-- Bill Cards List -->
+    <section id="billList" aria-label="입법예고 목록" class="space-y-3.5"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden bg-white border border-[#F2E6DF] rounded-3xl p-8 text-center warm-card">
+      <p class="text-sm font-semibold text-[#4E423D]">조건에 맞는 입법예고 안건이 없어요.</p>
+      <p class="text-xs text-[#8D7F78] mt-1">검색어를 지우거나 다른 탭을 선택해 보세요.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-4 px-4 py-2 rounded-full bg-[#4A3F3B] text-white text-xs font-semibold hover:bg-[#3A312E] transition-colors">
+        교육위 탭으로 돌아가기
+      </button>
+    </div>
+  </main>
+
+  <footer class="max-w-4xl mx-auto w-full px-4 sm:px-6 pb-8 pt-1">
+    <p class="text-center text-[11px] sm:text-xs text-[#9C8E87] break-keep">
+      AI가 자동으로 법안을 선발하고 요약합니다.
+    </p>
+  </footer>
+
+  <!-- Share / 공유하기 Modal -->
+  <div
+    id="shareModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shareModalTitle"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D3430]/35 backdrop-blur-[2px]"
+  >
+    <div class="w-full max-w-sm bg-[#FFFBF7] border border-[#F2E0D6] rounded-3xl p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-xl bg-[#FFEBE8] text-[#D96B65] inline-flex items-center justify-center" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+            </svg>
+          </span>
+          <h2 id="shareModalTitle" class="text-base font-bold text-[#3D3430]">교육입법 모니터링 공유하기</h2>
+        </div>
+        <button
+          id="closeShareBtn"
+          type="button"
+          aria-label="닫기"
+          class="w-8 h-8 rounded-full bg-white hover:bg-[#F7EEE8] border border-[#EBDCD3] text-[#8D7F78] inline-flex items-center justify-center transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-[#7D6F68] leading-relaxed break-keep">
+        단톡방·교사 커뮤니티에 아래 문구를 복사해 간편하게 공유해 보세요.
+      </p>
+
+      <textarea
+        id="shareMessageBox"
+        readonly
+        rows="5"
+        aria-label="공유 문구 미리보기"
+        class="w-full p-3 text-xs sm:text-[13px] leading-relaxed bg-white border border-[#EDE0D8] rounded-2xl text-[#3D3430] resize-none focus:outline-none"
+      ></textarea>
+
+      <div class="space-y-2">
+        <button
+          id="copyMessageBtn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F07B75] hover:bg-[#E56761] active:bg-[#D85A54] text-white text-sm font-semibold transition-all whitespace-nowrap warm-btn-shadow"
+        >
+          <span>문구+링크 복사</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="copyOnlyLinkBtn"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white hover:bg-[#F7EEE8] text-[#574C47] border border-[#EBDCD3] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+          >
+            <span>링크만 복사</span>
+          </button>
+          <button
+            id="nativeShareBtn"
+            type="button"
+            class="hidden flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#EAF5EE] hover:bg-[#DCEEE3] text-[#3F6F54] border border-[#CFE6D7] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+          >
+            <span>공유하기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="toast fixed bottom-5 left-1/2 z-50 bg-[#4A3F3B] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap max-w-[92vw] truncate"
+  ></div>
+
+  <script src="./data.js"></script>
+  <script>
+    (function () {
+      const payload = window.BILLS_DATA || { updatedDate: '', bills: [] };
+      const rawBills = Array.isArray(payload.bills) ? payload.bills : [];
+
+      function getKstToday() {
+        try {
+          const ymd = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).format(new Date());
+          const parts = ymd.split('-').map(Number);
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        } catch (e) {
+          const kstNow = new Date(Date.now() + 9 * 3600000);
+          return new Date(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate());
+        }
+      }
+
+      function parseYMD(str) {
+        const parts = String(str || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function isRelevantBill(bill) {
+        const cat = String(bill.category || '').trim();
+        if (!cat) return false;
+        if (cat.includes('참고') || cat.includes('무관')) return false;
+        return true;
+      }
+
+      function isActiveBill(bill) {
+        if (String(bill.status || '').trim() === '마감') return false;
+        const end = parseYMD(bill.end);
+        if (end) {
+          const diffDays = Math.round((end.getTime() - getKstToday().getTime()) / 86400000);
+          if (diffDays < 0) return false;
+        }
+        return true;
+      }
+
+      const BILLS = rawBills.filter((b) => isRelevantBill(b) && isActiveBill(b));
+
+      const state = {
+        filter: 'edu',
+        sort: 'deadline',
+        query: ''
+      };
+
+      const headerTimestampEl = document.getElementById('headerTimestamp');
+      const billListEl = document.getElementById('billList');
+      const emptyStateEl = document.getElementById('emptyState');
+      const resultCountEl = document.getElementById('resultCount');
+      const todayLabelEl = document.getElementById('todayLabel');
+      const countEduEl = document.getElementById('countEdu');
+      const countOtherEl = document.getElementById('countOther');
+      const searchInputEl = document.getElementById('searchInput');
+      const clearSearchBtnEl = document.getElementById('clearSearchBtn');
+      const resetFiltersBtnEl = document.getElementById('resetFiltersBtn');
+      const openShareBtnEl = document.getElementById('openShareBtn');
+      const shareModalEl = document.getElementById('shareModal');
+      const closeShareBtnEl = document.getElementById('closeShareBtn');
+      const shareMessageBoxEl = document.getElementById('shareMessageBox');
+      const copyMessageBtnEl = document.getElementById('copyMessageBtn');
+      const copyOnlyLinkBtnEl = document.getElementById('copyOnlyLinkBtn');
+      const nativeShareBtnEl = document.getElementById('nativeShareBtn');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+
+      function getLocalToday() {
+        return getKstToday();
+      }
+
+      function getDDayInfo(endDateStr) {
+        const end = parseYMD(endDateStr);
+        if (!end) {
+          return {
+            label: '-',
+            badgeClass: 'bg-[#F5EFEA] text-[#6E625C] border-[#E9DDD5]',
+            isClosed: false
+          };
+        }
+        const today = getLocalToday();
+        const diffDays = Math.round((end.getTime() - today.getTime()) / 86400000);
+
+        if (diffDays < 0) {
+          return {
+            label: '마감',
+            badgeClass: 'bg-[#F1ECE8] text-[#8E817A] border-[#E3DBD5]',
+            isClosed: true
+          };
+        }
+        if (diffDays === 0) {
+          return {
+            label: 'D-DAY',
+            badgeClass: 'bg-[#E96D6D] text-white border-[#E96D6D]',
+            isClosed: false
+          };
+        }
+        if (diffDays <= 2) {
+          return {
+            label: `D-${diffDays}`,
+            badgeClass: 'bg-[#FFE4E2] text-[#C94A4A] border-[#F6C2BE]',
+            isClosed: false
+          };
+        }
+        return {
+          label: `D-${diffDays}`,
+          badgeClass: 'bg-[#F5EFEA] text-[#6E625C] border-[#E9DDD5]',
+          isClosed: false
+        };
+      }
+
+      function getCommitteeBadgeClass(committee) {
+        if (committee === '교육위원회') {
+          return 'bg-[#EAF5EE] text-[#3F6F54] border-[#CFE6D7]';
+        }
+        if (committee === '성평등가족위원회') {
+          return 'bg-[#F3EEFA] text-[#66508A] border-[#E0D4F2]';
+        }
+        return 'bg-[#EBF4F9] text-[#3E6478] border-[#D1E4EE]';
+      }
+
+      function formatTodayLabel() {
+        const t = getLocalToday();
+        const y = t.getFullYear();
+        const m = String(t.getMonth() + 1).padStart(2, '0');
+        const d = String(t.getDate()).padStart(2, '0');
+        return `오늘: ${y}-${m}-${d}`;
+      }
+
+      function formatHeaderDate() {
+        const rawDate = String(payload.updatedDate || '').trim();
+        const match = rawDate.match(/\d{4}-\d{2}-\d{2}/);
+        if (match) return `${match[0]} 기준`;
+        const t = getLocalToday();
+        const y = t.getFullYear();
+        const m = String(t.getMonth() + 1).padStart(2, '0');
+        const d = String(t.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d} 기준`;
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message) {
+        if (toastTimer) clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2400);
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      async function copyTextWithToast(text, msg) {
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (e) {
+            copied = fallbackCopy(text);
+          }
+        } else {
+          copied = fallbackCopy(text);
+        }
+        showToast(copied ? msg : '복사에 실패했어요. 문구를 직접 선택해 복사해 주세요.');
+      }
+
+      function isCore(bill) {
+        return String(bill.category || '').includes('직접');
+      }
+
+      function updateTabCounts() {
+        const eduCount = BILLS.filter((b) => b.committee === '교육위원회').length;
+        const otherCount = BILLS.filter((b) => b.committee !== '교육위원회').length;
+        countEduEl.textContent = eduCount;
+        countOtherEl.textContent = otherCount;
+      }
+
+      function getFilteredAndSortedBills() {
+        const q = state.query.trim().toLowerCase();
+
+        const filtered = BILLS.filter((bill) => {
+          if (state.filter === 'edu' && bill.committee !== '교육위원회') return false;
+          if (state.filter === 'other_comm' && bill.committee === '교육위원회') return false;
+
+          if (!q) return true;
+          const haystack = [
+            bill.id,
+            bill.title,
+            bill.proposer,
+            bill.committee,
+            bill.summary,
+            bill.category
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        return filtered.sort((a, b) => {
+          if (state.sort === 'opinions') {
+            return (Number(b.opinions) || 0) - (Number(a.opinions) || 0) || String(a.end || '').localeCompare(String(b.end || ''));
+          }
+          const da = getDDayInfo(a.end);
+          const db = getDDayInfo(b.end);
+          if (da.isClosed !== db.isClosed) return da.isClosed ? 1 : -1;
+          return String(a.end || '').localeCompare(String(b.end || '')) || (Number(b.opinions) || 0) - (Number(a.opinions) || 0);
+        });
+      }
+
+      function renderBills() {
+        const list = getFilteredAndSortedBills();
+        resultCountEl.textContent = `표시 중: ${list.length}건`;
+
+        if (list.length === 0) {
+          billListEl.innerHTML = '';
+          emptyStateEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyStateEl.classList.add('hidden');
+        billListEl.innerHTML = list.map((bill) => {
+          const dday = getDDayInfo(bill.end);
+          const core = isCore(bill);
+          const catBadge = core
+            ? 'bg-[#FFEBE8] text-[#C8534E] border-[#F8CEC8]'
+            : 'bg-[#FFF4DC] text-[#8E6A28] border-[#F3DFAF]';
+          const commBadge = getCommitteeBadgeClass(bill.committee);
+          const cardOpacity = dday.isClosed ? 'opacity-75' : '';
+          const opinionsNum = Number(bill.opinions) || 0;
+
+          return `
+            <article class="bg-white border border-[#F2E6DF] rounded-3xl p-4 sm:p-5 warm-card transition-shadow ${cardOpacity}">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${catBadge} whitespace-nowrap">
+                    ${escapeHtml(bill.category)}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${commBadge} whitespace-nowrap">
+                    ${escapeHtml(bill.committee)}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#FAF6F2] text-[#8D7F78] border border-[#EDE3DC] whitespace-nowrap">
+                    ${escapeHtml(bill.id)}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${dday.badgeClass} whitespace-nowrap">
+                    ${escapeHtml(dday.label)}
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FAF6F2] text-[#6E625C] border border-[#EDE3DC] whitespace-nowrap tabular-nums">
+                    의견 ${opinionsNum.toLocaleString('ko-KR')}
+                  </span>
+                </div>
+              </div>
+
+              <h2 class="text-base sm:text-[17px] font-bold text-[#3D3430] leading-snug break-keep">
+                <a href="${escapeHtml(bill.url)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#D96B65] transition-colors">
+                  ${escapeHtml(bill.title)}
+                </a>
+              </h2>
+
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#8D7F78]">
+                <span class="whitespace-nowrap">${escapeHtml(bill.proposer)}</span>
+                <span class="text-[#DFD0C7] hidden sm:inline" aria-hidden="true">·</span>
+                <span class="whitespace-nowrap tabular-nums">${escapeHtml(bill.start)} ~ ${escapeHtml(bill.end)}</span>
+              </div>
+
+              <p class="mt-3 text-sm text-[#574C47] leading-relaxed bg-[#FCF7F3] border border-[#F3E7DF] rounded-2xl px-4 py-2.5 break-keep">
+                ${escapeHtml(bill.summary)}
+              </p>
+
+              <div class="mt-4 flex items-center gap-2">
+                <a
+                  href="${escapeHtml(bill.url)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F07B75] hover:bg-[#E56761] active:bg-[#D85A54] text-white text-sm font-semibold transition-all whitespace-nowrap warm-btn-shadow"
+                >
+                  <span>의견 등록하러 가기</span>
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  data-copy-url="${escapeHtml(bill.url)}"
+                  data-bill-id="${escapeHtml(bill.id)}"
+                  class="copy-btn shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF7] hover:bg-[#F7EEE8] active:bg-[#EFE2DA] text-[#6E625C] border border-[#EBDCD3] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                  aria-label="의안 ${escapeHtml(bill.id)} 링크 복사"
+                >
+                  <svg class="w-4 h-4 text-[#A99288] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>링크 복사</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function updateTabUI() {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.filter === state.filter;
+          btn.setAttribute('aria-selected', String(active));
+          btn.className = active
+            ? 'tab-btn flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#4A3F3B] text-white shadow-sm'
+            : 'tab-btn flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-[#6E625C] hover:text-[#3D3430]';
+          const badge = btn.querySelector('.tab-count');
+          if (badge) {
+            badge.className = active
+              ? 'tab-count text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-white/20 text-white tabular-nums'
+              : 'tab-count text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-[#EFE5DD] text-[#6E625C] tabular-nums';
+          }
+        });
+      }
+
+      function updateSortUI() {
+        document.querySelectorAll('.sort-btn').forEach((btn) => {
+          const active = btn.dataset.sort === state.sort;
+          btn.className = active
+            ? 'sort-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white text-[#3D3430] shadow-sm'
+            : 'sort-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-[#857770] hover:text-[#3D3430]';
+        });
+      }
+
+      function buildShareMessage() {
+        return `[교육입법 모니터링] 초등교육 관련 국회 법안을 한눈에 보고 바로 의견 등록하세요!\n\n${window.location.href}`;
+      }
+
+      function openShareModal() {
+        shareMessageBoxEl.value = buildShareMessage();
+        if (navigator.share) {
+          nativeShareBtnEl.classList.remove('hidden');
+        } else {
+          nativeShareBtnEl.classList.add('hidden');
+        }
+        shareModalEl.classList.remove('hidden');
+      }
+
+      function closeShareModal() {
+        shareModalEl.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          updateTabUI();
+          renderBills();
+        });
+      });
+
+      document.querySelectorAll('.sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sort = btn.dataset.sort;
+          updateSortUI();
+          renderBills();
+        });
+      });
+
+      searchInputEl.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        clearSearchBtnEl.classList.toggle('hidden', !state.query);
+        renderBills();
+      });
+
+      clearSearchBtnEl.addEventListener('click', () => {
+        state.query = '';
+        searchInputEl.value = '';
+        clearSearchBtnEl.classList.add('hidden');
+        searchInputEl.focus();
+        renderBills();
+      });
+
+      resetFiltersBtnEl.addEventListener('click', () => {
+        state.filter = 'edu';
+        state.sort = 'deadline';
+        state.query = '';
+        searchInputEl.value = '';
+        clearSearchBtnEl.classList.add('hidden');
+        updateTabUI();
+        updateSortUI();
+        renderBills();
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.copy-btn');
+        if (!btn) return;
+        const url = btn.getAttribute('data-copy-url');
+        const billId = btn.getAttribute('data-bill-id');
+        if (url && billId) {
+          copyTextWithToast(url, `의안 ${billId} 링크가 복사되었어요!`);
+        }
+      });
+
+      openShareBtnEl.addEventListener('click', openShareModal);
+      closeShareBtnEl.addEventListener('click', closeShareModal);
+      shareModalEl.addEventListener('click', (e) => {
+        if (e.target === shareModalEl) closeShareModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !shareModalEl.classList.contains('hidden')) {
+          closeShareModal();
+        }
+      });
+
+      copyMessageBtnEl.addEventListener('click', () => {
+        copyTextWithToast(shareMessageBoxEl.value, '복사되었어요!');
+      });
+
+      copyOnlyLinkBtnEl.addEventListener('click', () => {
+        copyTextWithToast(window.location.href, '링크가 복사되었어요!');
+      });
+
+      nativeShareBtnEl.addEventListener('click', async () => {
+        if (!navigator.share) return;
+        try {
+          await navigator.share({
+            title: '교육입법 모니터링',
+            text: buildShareMessage(),
+            url: window.location.href
+          });
+        } catch (e) {
+          // 사용자 취소 등 무시
+        }
+      });
+
+      headerTimestampEl.textContent = formatHeaderDate();
+      todayLabelEl.textContent = formatTodayLabel();
+      updateTabCounts();
+      renderBills();
+    })();
+  </script>
+</body>
+</html>
