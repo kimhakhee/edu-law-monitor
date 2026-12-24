@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    # 매일 21:00 KST (12:00 UTC)
-    - cron: '0 12 * * *'
+    # 매일 21:13, 22:37 KST (12:13, 13:37 UTC)
+    - cron: '13 12 * * *'
+    - cron: '37 13 * * *'
   workflow_dispatch:
 
 permissions:
