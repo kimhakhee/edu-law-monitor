@@ -3,6 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <meta name="theme-color" content="#FFEEE6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="교육입법 모니터링">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script>
+    let installEvent;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      installEvent = e;
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+  </script>
   <title>교육입법 모니터링</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -37,6 +52,12 @@
       transform: translate(-50%, 0);
       opacity: 1;
     }
+    #appInstall {background:#bd4039;color:white;border-radius:24px;font-weight:700;font-size:13px;padding:9px 14px;white-space:nowrap}
+    #appInstall[hidden]{display:none}
+    #installHelp {margin:auto;border-radius:20px;padding:24px;width:min(90vw,360px);color:#3D3430;line-height:1.7;word-break:keep-all}
+    #installHelp::backdrop{background:#26181570}
+    @media (max-width:420px){#openShareBtn span{display:none}#openShareBtn{padding:11px}}
+    @media (display-mode:standalone){#appInstall{display:none}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -45,15 +66,7 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
       <div class="flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <!-- Cute minimal notebook + sparkle mark -->
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border border-[#F4DCD2] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
-            <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none">
-              <rect x="4" y="4" width="13" height="16" rx="3" fill="#FFE6E2" stroke="#E58B84" stroke-width="1.6"/>
-              <path d="M7.5 9.5H13.5M7.5 13H11.5" stroke="#D96E68" stroke-width="1.6" stroke-linecap="round"/>
-              <path d="M18.5 3.5L19.1 5.3L20.9 5.9L19.1 6.5L18.5 8.3L17.9 6.5L16.1 5.9L17.9 5.3L18.5 3.5Z" fill="#F2B86B"/>
-              <circle cx="19.5" cy="11.5" r="1.2" fill="#9BC4A8"/>
-            </svg>
-          </div>
+          <img src="./icon-192.png" alt="" width="44" height="44" style="border-radius:12px;flex:none">
           <div class="min-w-0">
             <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B45E58] bg-white/85 border border-[#F4D9D2] rounded-full px-2.5 py-0.5 mb-1">
               <span class="w-1.5 h-1.5 rounded-full bg-[#F08080]"></span>
@@ -65,7 +78,9 @@
           </div>
         </div>
 
-        <button
+        <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" id="appInstall">앱 설치</button>
+        <button aria-label="공유하기"
           id="openShareBtn"
           type="button"
           class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF8F5] active:bg-[#FFEBE5] text-[#C8534E] border border-[#F2CFC9] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shadow-sm shrink-0"
@@ -77,9 +92,35 @@
           </svg>
           <span>공유하기</span>
         </button>
+        </div>
       </div>
     </div>
   </header>
+  <dialog id="installHelp" aria-labelledby="helpTitle">
+    <img src="./icon-192.png" width="64" height="64" style="border-radius:16px;margin-bottom:12px" alt="">
+    <h2 id="helpTitle" style="font-size:18px;font-weight:bold">교육입법 모니터링 설치</h2>
+    <p id="installGuide" style="margin:12px 0"></p>
+    <form method="dialog"><button style="background:#bd4039;color:white;border-radius:12px;width:100%;padding:10px">확인</button></form>
+  </dialog>
+  <script>
+    const installButton = document.getElementById('appInstall');
+    if (navigator.standalone) installButton.hidden = true;
+    window.addEventListener('appinstalled', () => {installButton.hidden = true;});
+    installButton.onclick = async () => {
+      if (installEvent) {
+        const event = installEvent;
+        installEvent = null;
+        try { await event.prompt(); return; } catch {}
+      }
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      document.getElementById('installGuide').textContent = ios
+        ? 'Safari에서 이 페이지를 열고 공유 버튼을 누르세요. ‘홈 화면에 추가’를 선택하고 ‘웹 앱으로 열기’가 보이면 켠 뒤 ‘추가’를 누르세요.'
+        : /Android/.test(navigator.userAgent)
+        ? 'Chrome에서 이 페이지를 열고 오른쪽 위 ⋮ 메뉴에서 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 선택하세요.'
+        : 'Chrome이나 Edge에서 주소창의 설치 아이콘 또는 브라우저 메뉴의 앱 설치 항목을 선택하세요.';
+      document.getElementById('installHelp').showModal();
+    };
+  </script>
 
   <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-6 space-y-4">
     <!-- Controls: 2 clean single-line tabs + Search & Sort -->
