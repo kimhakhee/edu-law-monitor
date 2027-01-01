@@ -71,10 +71,15 @@
     #installHelp {margin:auto;border-radius:20px;padding:24px;width:min(90vw,360px);color:#3D3430;line-height:1.7;word-break:keep-all}
     #installHelp::backdrop{background:#26181570}
     @media (max-width:420px){#openShareBtn span{display:none}#openShareBtn{padding:11px}}
+    header h1 { font-size:23px; }
+    #appInstall,#openShareBtn { min-height:44px; }
+    @media(max-width:639px){header h1{font-size:19px}}
+    @media(max-width:374px){header h1{font-size:18px}}
     @media (display-mode:standalone){#appInstall{display:none}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <noscript><p style="padding:16px;color:#3d3430;background:#fff5ef;text-align:center">입법예고 목록을 확인하려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
   <!-- Soft Warm Header -->
   <header class="bg-gradient-to-b from-[#FFEEE6] to-[#FFF6F0] border-b border-[#F2E2DA]">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
