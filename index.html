@@ -324,17 +324,21 @@
         return true;
       }
 
-      function isActiveBill(bill) {
+      function isActiveBill(bill, today) {
         if (String(bill.status || '').trim() === '마감') return false;
         const end = parseYMD(bill.end);
         if (end) {
-          const diffDays = Math.round((end.getTime() - getKstToday().getTime()) / 86400000);
+          const diffDays = Math.round((end.getTime() - today.getTime()) / 86400000);
           if (diffDays < 0) return false;
         }
         return true;
       }
 
-      const BILLS = rawBills.filter((b) => isRelevantBill(b) && isActiveBill(b));
+      const initialDay = getKstToday();
+      const BILLS = rawBills.filter((b) => isRelevantBill(b) && isActiveBill(b, initialDay));
+      const searchText = new Map(BILLS.map(b => [
+        b, [b.id, b.title, b.proposer, b.committee, b.summary, b.category].join(' ').toLowerCase()
+      ]));
 
       const state = {
         filter: 'edu',
@@ -363,11 +367,7 @@
 
       let toastTimer = null;
 
-      function getLocalToday() {
-        return getKstToday();
-      }
-
-      function getDDayInfo(endDateStr) {
+      function getDDayInfo(endDateStr, today) {
         const end = parseYMD(endDateStr);
         if (!end) {
           return {
@@ -376,7 +376,6 @@
             isClosed: false
           };
         }
-        const today = getLocalToday();
         const diffDays = Math.round((end.getTime() - today.getTime()) / 86400000);
 
         if (diffDays < 0) {
@@ -418,7 +417,7 @@
       }
 
       function formatTodayLabel() {
-        const t = getLocalToday();
+        const t = getKstToday();
         const y = t.getFullYear();
         const m = String(t.getMonth() + 1).padStart(2, '0');
         const d = String(t.getDate()).padStart(2, '0');
@@ -516,43 +515,39 @@
 
       function updateTabCounts() {
         const eduCount = BILLS.filter((b) => b.committee === '교육위원회').length;
-        const otherCount = BILLS.filter((b) => b.committee !== '교육위원회').length;
+        const otherCount = BILLS.length - eduCount;
         countEduEl.textContent = eduCount;
         countOtherEl.textContent = otherCount;
       }
 
-      function getFilteredAndSortedBills() {
+      function getFilteredAndSortedBills(today) {
         const q = state.query.trim().toLowerCase();
 
         const filtered = BILLS.filter((bill) => {
           if (state.filter === 'edu' && bill.committee !== '교육위원회') return false;
           if (state.filter === 'other_comm' && bill.committee === '교육위원회') return false;
 
-          if (!q) return true;
-          const haystack = [
-            bill.id,
-            bill.title,
-            bill.proposer,
-            bill.committee,
-            bill.summary,
-            bill.category
-          ].join(' ').toLowerCase();
-          return haystack.includes(q);
+          return !q || searchText.get(bill).includes(q);
         });
 
+        const deadlines = new Map();
+        function closed(end) {
+          if (!deadlines.has(end)) deadlines.set(end, getDDayInfo(end, today).isClosed);
+          return deadlines.get(end);
+        }
         return filtered.sort((a, b) => {
           if (state.sort === 'opinions') {
             return (Number(b.opinions) || 0) - (Number(a.opinions) || 0) || String(a.end || '').localeCompare(String(b.end || ''));
           }
-          const da = getDDayInfo(a.end);
-          const db = getDDayInfo(b.end);
-          if (da.isClosed !== db.isClosed) return da.isClosed ? 1 : -1;
+          const da = closed(a.end), db = closed(b.end);
+          if (da !== db) return da ? 1 : -1;
           return String(a.end || '').localeCompare(String(b.end || '')) || (Number(b.opinions) || 0) - (Number(a.opinions) || 0);
         });
       }
 
       function renderBills() {
-        const list = getFilteredAndSortedBills();
+        const today = getKstToday();
+        const list = getFilteredAndSortedBills(today);
         resultCountEl.textContent = `표시 중: ${list.length}건`;
 
         if (list.length === 0) {
@@ -563,7 +558,7 @@
 
         emptyStateEl.classList.add('hidden');
         billListEl.innerHTML = list.map((bill) => {
-          const dday = getDDayInfo(bill.end);
+          const dday = getDDayInfo(bill.end, today);
           const core = isCore(bill);
           const catBadge = core
             ? 'bg-[#FFEBE8] text-[#C8534E] border-[#F8CEC8]'
