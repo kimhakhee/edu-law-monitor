@@ -22,6 +22,7 @@
   <meta property="og:locale" content="ko_KR">
   <meta property="og:title" content="교육입법 모니터링">
   <meta property="og:description" content="교육 관련 국회 법안을 한눈에 보고 바로 의견 등록하세요!">
+  <meta name="description" content="교육 관련 국회 법안을 한눈에 보고 바로 의견 등록하세요!">
   <meta property="og:url" content="https://kimhakhee.github.io/edu-law-monitor/">
   <meta property="og:image" content="https://kimhakhee.github.io/edu-law-monitor/share-deepgreen-v1.png">
   <meta property="og:image:type" content="image/png">
@@ -186,7 +187,7 @@
       </div>
 
       <div class="flex items-center justify-between text-xs text-[#8D7F78] px-0.5">
-        <span id="resultCount">표시 중: 0건</span>
+        <span id="resultCount" aria-live="polite">표시 중: 0건</span>
         <span id="todayLabel" class="whitespace-nowrap tabular-nums"></span>
       </div>
     </section>
@@ -424,15 +425,31 @@
         return `오늘: ${y}-${m}-${d}`;
       }
 
-      function formatHeaderDate() {
+      function getSheetCheckDate() {
         const rawDate = String(payload.updatedDate || '').trim();
         const match = rawDate.match(/\d{4}-\d{2}-\d{2}/);
-        if (match) return `${match[0]} 기준`;
-        const t = getLocalToday();
-        const y = t.getFullYear();
-        const m = String(t.getMonth() + 1).padStart(2, '0');
-        const d = String(t.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d} 기준`;
+        return match ? match[0] : '';
+      }
+
+      function getSyncedAt() {
+        return String(payload.syncedAt || '').trim();
+      }
+
+      function formatHeaderDate() {
+        const checkedDate = getSheetCheckDate();
+        return checkedDate ? `시트 확인일 ${checkedDate}` : '시트 확인일 정보 없음';
+      }
+
+      function applyHeaderTimestamp() {
+        const checkedDate = getSheetCheckDate();
+        const syncedAt = getSyncedAt();
+        const label = formatHeaderDate();
+        headerTimestampEl.textContent = label;
+        const details = [];
+        if (checkedDate) details.push(`시트 최종확인일 ${checkedDate}`);
+        if (syncedAt) details.push(`마지막 동기화 ${syncedAt}`);
+        if (details.length) headerTimestampEl.setAttribute('title', details.join(' · '));
+        if (syncedAt) headerTimestampEl.setAttribute('aria-label', `${label}, 마지막 동기화 ${syncedAt}`);
       }
 
       function escapeHtml(str) {
@@ -442,6 +459,12 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      // Defense-in-depth: only render external links that explicitly use http(s).
+      function safeHttpUrl(url) {
+        const raw = String(url == null ? '' : url).trim();
+        return /^https?:\/\//i.test(raw) ? raw : '';
       }
 
       function showToast(message) {
@@ -548,6 +571,39 @@
           const commBadge = getCommitteeBadgeClass(bill.committee);
           const cardOpacity = dday.isClosed ? 'opacity-75' : '';
           const opinionsNum = Number(bill.opinions) || 0;
+          const safeUrl = safeHttpUrl(bill.url);
+          const actionHtml = safeUrl
+            ? `
+                <a
+                  href="${escapeHtml(safeUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F07B75] hover:bg-[#E56761] active:bg-[#D85A54] text-white text-sm font-semibold transition-all whitespace-nowrap warm-btn-shadow"
+                >
+                  <span>의견 등록하러 가기</span>
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  data-copy-url="${escapeHtml(safeUrl)}"
+                  data-bill-id="${escapeHtml(bill.id)}"
+                  class="copy-btn shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF7] hover:bg-[#F7EEE8] active:bg-[#EFE2DA] text-[#6E625C] border border-[#EBDCD3] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+                  aria-label="의안 ${escapeHtml(bill.id)} 링크 복사"
+                >
+                  <svg class="w-4 h-4 text-[#A99288] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>링크 복사</span>
+                </button>`
+            : `
+                <span
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F1ECE8] border border-[#E3DBD5] text-[#8E817A] text-sm font-semibold whitespace-nowrap cursor-not-allowed"
+                  aria-disabled="true"
+                >
+                  <span>의견 등록 링크 없음</span>
+                </span>`;
 
           return `
             <article class="bg-white border border-[#F2E6DF] rounded-3xl p-4 sm:p-5 warm-card transition-shadow ${cardOpacity}">
@@ -574,9 +630,9 @@
               </div>
 
               <h2 class="text-base sm:text-[17px] font-bold text-[#3D3430] leading-snug break-keep">
-                <a href="${escapeHtml(bill.url)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#D96B65] transition-colors">
-                  ${escapeHtml(bill.title)}
-                </a>
+                ${safeUrl
+                  ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#D96B65] transition-colors">${escapeHtml(bill.title)}</a>`
+                  : `<span>${escapeHtml(bill.title)}</span>`}
               </h2>
 
               <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#8D7F78]">
@@ -589,31 +645,7 @@
                 ${escapeHtml(bill.summary)}
               </p>
 
-              <div class="mt-4 flex items-center gap-2">
-                <a
-                  href="${escapeHtml(bill.url)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#F07B75] hover:bg-[#E56761] active:bg-[#D85A54] text-white text-sm font-semibold transition-all whitespace-nowrap warm-btn-shadow"
-                >
-                  <span>의견 등록하러 가기</span>
-                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
-                <button
-                  type="button"
-                  data-copy-url="${escapeHtml(bill.url)}"
-                  data-bill-id="${escapeHtml(bill.id)}"
-                  class="copy-btn shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF7] hover:bg-[#F7EEE8] active:bg-[#EFE2DA] text-[#6E625C] border border-[#EBDCD3] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
-                  aria-label="의안 ${escapeHtml(bill.id)} 링크 복사"
-                >
-                  <svg class="w-4 h-4 text-[#A99288] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  <span>링크 복사</span>
-                </button>
-              </div>
+              <div class="mt-4 flex items-center gap-2">${actionHtml}</div>
             </article>
           `;
         }).join('');
@@ -650,7 +682,16 @@
         return shareIntro + '\n\n' + shareUrl;
       }
 
+      let shareModalOpener = null;
+
+      function getShareModalFocusables() {
+        return Array.from(
+          shareModalEl.querySelectorAll('button, [href], textarea, input, select, [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => !el.disabled && !el.hidden && el.getClientRects().length > 0);
+      }
+
       function openShareModal() {
+        shareModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : openShareBtnEl;
         shareMessageBoxEl.value = buildShareMessage();
         if (navigator.share) {
           nativeShareBtnEl.classList.remove('hidden');
@@ -658,10 +699,15 @@
           nativeShareBtnEl.classList.add('hidden');
         }
         shareModalEl.classList.remove('hidden');
+        closeShareBtnEl.focus();
       }
 
       function closeShareModal() {
+        if (shareModalEl.classList.contains('hidden')) return;
         shareModalEl.classList.add('hidden');
+        const opener = shareModalOpener || openShareBtnEl;
+        shareModalOpener = null;
+        if (opener && typeof opener.focus === 'function') opener.focus();
       }
 
       document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -708,7 +754,7 @@
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('.copy-btn');
         if (!btn) return;
-        const url = btn.getAttribute('data-copy-url');
+        const url = safeHttpUrl(btn.getAttribute('data-copy-url'));
         const billId = btn.getAttribute('data-bill-id');
         if (url && billId) {
           copyTextWithToast(url, `의안 ${billId} 링크가 복사되었어요!`);
@@ -721,8 +767,29 @@
         if (e.target === shareModalEl) closeShareModal();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !shareModalEl.classList.contains('hidden')) {
+        if (shareModalEl.classList.contains('hidden')) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
           closeShareModal();
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusables = getShareModalFocusables();
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !shareModalEl.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !shareModalEl.contains(active)) {
+          e.preventDefault();
+          first.focus();
         }
       });
 
@@ -747,7 +814,7 @@
         }
       });
 
-      headerTimestampEl.textContent = formatHeaderDate();
+      applyHeaderTimestamp();
       todayLabelEl.textContent = formatTodayLabel();
       updateTabCounts();
       renderBills();

@@ -23,3 +23,17 @@
 - `scripts/sync_sheet.py`: Python 3 표준 라이브러리만으로 시트 CSV(`&headers=1`)를 읽어 `data.js`를 생성하는 스크립트
 - `.github/workflows/sync.yml`: 매일 21:13, 22:37 KST 자동 동기화 및 변경 시 커밋/푸시 워크플로
 - `README.md`: 본 설정 안내 문서
+
+## 동기화 안전장치
+
+`scripts/sync_sheet.py`는 아래 경우 `data.js`를 덮어쓰지 않고 0이 아닌 종료 코드로 실패합니다.
+
+- 필수 CSV 헤더 열(`의안번호` … `진행상태`)이 빠진 경우
+- 새로 반영할 유효 법안이 0건인 경우(시트가 비었거나 모두 마감/제외)
+- 이전 `data.js`에 법안이 5건 이상 있었는데 새 법안 수가 그 50% 미만으로 급감한 경우
+
+의도한 초기화라면 `python3 scripts/sync_sheet.py --allow-drop` 또는 `ALLOW_DROP=1` 환경변수로 실행합니다.
+
+`data.js`에는 시트의 최신 `최종확인일시`에서 가져온 `updatedDate`와 실제 동기화 시각인 `syncedAt`(KST, `YYYY-MM-DD HH:MM KST`)이 기록됩니다. `최종확인일시`가 비어 있으면 `updatedDate`는 빈 문자열이며 오늘 날짜로 채우지 않습니다.
+
+자체 테스트: `python3 scripts/test_sync_sheet.py` (임시 폴더만 사용하며 실제 `data.js`는 건드리지 않음)
